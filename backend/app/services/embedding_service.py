@@ -27,7 +27,7 @@ class EmbeddingService:
     async def _embed_batch(self, batch: list[str]) -> list[list[float]]:
         async with self._semaphore:
             try:
-                response = await self._client.embeddings.create(model=self._model, input=batch)
+                response = await self._client.embeddings.create(model=self._model, input=batch, dimensions=self._dimensions)
             except OpenAIError as exc:
                 raise ExternalServiceError("Embedding provider request failed") from exc
         vectors = [item.embedding for _, item in sorted(enumerate(response.data), key=lambda pair: pair[1].index if pair[1].index is not None else pair[0])]
