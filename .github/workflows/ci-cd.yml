@@ -1,0 +1,42 @@
+name: CI/CD DocChat (FastAPI + React)
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  ci:
+    name: CI - Pytest y Build Frontend
+    runs-on: self-hosted
+
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v4
+
+      - name: Ejecutar pruebas unitarias con Pytest
+        run: |
+          docker run --rm -v "$PWD/backend":/app -w /app python:3.12-slim sh -c "pip install --no-cache-dir -r requirements-dev.txt && pytest; EXIT_CODE=\$?; chown -R $(id -u):$(id -g) /app; exit \$EXIT_CODE"
+
+      - name: Validar compilación del Frontend
+        run: |
+          docker run --rm -v "$PWD/frontend":/app -w /app node:20-alpine sh -c "npm install && npm run build; EXIT_CODE=\$?; chown -R $(id -u):$(id -g) /app; exit \$EXIT_CODE"
+
+  cd:
+    name: CD - Despliegue a Producción
+    needs: ci
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: self-hosted
+
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v4
+
+      - name: Construir y levantar contenedores
+        env:
+          RAG_DB_PASSWORD: ${{ secrets.RAG_DB_PASSWORD }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          VITE_API_URL: ${{ secrets.VITE_API_URL }}
+        run: |
+          docker compose up -d --build

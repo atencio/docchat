@@ -1,0 +1,55 @@
+services:
+  rag-db:
+    container_name: docchat-db
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: rag
+      POSTGRES_PASSWORD: ${RAG_DB_PASSWORD}
+      POSTGRES_DB: rag
+    volumes:
+      - ./rag-pgdata:/var/lib/postgresql/data
+      - ./backend/sql/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    expose:
+      - "5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rag -d rag"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  api:
+    container_name: docchat-api
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      rag-db:
+        condition: service_healthy
+    environment:
+      APP_NAME: "RAG Document API"
+      ENVIRONMENT: production
+      LOG_LEVEL: INFO
+      CORS_ORIGINS: '["https://duckdns.org"]'
+      DEFAULT_SESSION_ID: guest
+      DATABASE_URL: postgresql+asyncpg://rag:${RAG_DB_PASSWORD}@docchat-db:5432/rag
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
+      CHAT_MODEL: gpt-4o-mini
+      EMBEDDING_MODEL: text-embedding-3-small
+      EMBEDDING_DIMENSIONS: "1536"
+    expose:
+      - "8000"
+
+  frontend:
+    container_name: docchat-frontend
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: ${VITE_API_URL}
+    restart: unless-stopped
+    expose:
+      - "80"
+
+networks:
+  default:
+    external: true
+    name: devops-net
