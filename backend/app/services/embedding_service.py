@@ -30,7 +30,7 @@ class EmbeddingService:
                 response = await self._client.embeddings.create(model=self._model, input=batch)
             except OpenAIError as exc:
                 raise ExternalServiceError("Embedding provider request failed") from exc
-        vectors = [item.embedding for item in sorted(response.data, key=lambda d: d.index)]
+        vectors = [item.embedding for _, item in sorted(enumerate(response.data), key=lambda pair: pair[1].index if pair[1].index is not None else pair[0])]
         for vector in vectors:
             if len(vector) != self._dimensions:
                 raise ExternalServiceError(
