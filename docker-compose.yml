@@ -32,10 +32,11 @@ services:
       CORS_ORIGINS: '["https://duckdns.org"]'
       DEFAULT_SESSION_ID: guest
       DATABASE_URL: postgresql+asyncpg://rag:${RAG_DB_PASSWORD}@docchat-db:5432/rag
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL}
       OPENAI_API_KEY: ${OPENAI_API_KEY}
-      CHAT_MODEL: gpt-4o-mini
-      EMBEDDING_MODEL: text-embedding-3-small
-      EMBEDDING_DIMENSIONS: "1536"
+      CHAT_MODEL: ${CHAT_MODEL}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL}
+      EMBEDDING_DIMENSIONS: ${EMBEDDING_DIMENSIONS}
     expose:
       - "8000"
 
