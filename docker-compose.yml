@@ -8,7 +8,7 @@ services:
       POSTGRES_PASSWORD: ${RAG_DB_PASSWORD}
       POSTGRES_DB: rag
     volumes:
-      - ./rag-pgdata:/var/lib/postgresql/data
+      - /home/ubuntu/docchat-data:/var/lib/postgresql/data
       - ./backend/sql/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
     expose:
       - "5432"
